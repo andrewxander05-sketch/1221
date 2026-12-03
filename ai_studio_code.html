@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLAYER LOG // ARCHIVE</title>
+
+  <!-- Sleek Modern + Monospace Game HUD Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-canvas: #e4ebf5;
+      --bg-panel: rgba(248, 250, 255, 0.92);
+      --bg-slot: #ffffff;
+      --border-ink: #1b2238;
+      --border-soft: #c9d4e8;
+      --text-main: #151b2e;
+      --text-muted: #5b6785;
+
+      /* Bright Chill Neon Palette */
+      --neon-cyan: #00d2b8;
+      --neon-cyan-glow: rgba(0, 210, 184, 0.35);
+      --neon-pink: #ff1f7a;
+      --neon-pink-glow: rgba(255, 31, 122, 0.3);
+      --neon-purple: #7c3aed;
+      --neon-amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border-radius: 0 !important;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(0, 210, 184, 0.16), transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(255, 31, 122, 0.14), transparent 42%),
+        linear-gradient(rgba(27, 34, 56, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(27, 34, 56, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      min-height: 100vh;
+      padding: 30px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: 345px 1fr;
+      gap: 24px;
+      align-items; start;
+    }
+
+    /* --- LIGHT NEON GAME HUD PANEL --- */
+    .hud-panel {
+      position: relative;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-ink);
+      padding: 22px;
+      box-shadow: 6px 6px 0px rgba(27, 34, 56, 0.12), 0 12px 32px rgba(27, 34, 56, 0.08);
+    }
+
+    /* Neon Corner Ticks */
+    .hud-panel::before,
+    .hud-panel::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+    }
+    .hud-panel::before {
+      top: -2px;
+      left: -2px;
+      border-top: 3px solid var(--neon-cyan);
+      border-left: 3px solid var(--neon-cyan);
+    }
+    .hud-panel::after {
+      bottom: -2px;
+      right: -2px;
+      border-bottom: 3px solid var(--neon-pink);
+      border-right: 3px solid var(--neon-pink);
+    }
+
+    /* --- BUTTONS --- */
+    .hud-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border: 1.5px solid var(--border-ink);
+      background: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .hud-btn:hover {
+      border-color: var(--neon-cyan);
+      background: var(--neon-cyan);
+      color: #09131c;
+      box-shadow: 3px 3px 0px var(--border-ink);
+    }
+    .hud-btn-pink {
+      border-color: var(--neon-pink);
+      color: var(--neon-pink);
+      background: rgba(255, 31, 122, 0.07);
+    }
+    .hud-btn-pink:hover {
+      border-color: var(--border-ink);
+      background: var(--neon-pink);
+      color: #ffffff;
+      box-shadow: 3px 3px 0px var(--border-ink);
+    }
+    .hud-btn-cyan {
+      border-color: var(--border-ink);
+      color: #08121a;
+      background: var(--neon-cyan);
+      box-shadow: 3px 3px 0px var(--border-ink);
+    }
+    .hud-btn-cyan:hover {
+      background: #17f0d4;
+      transform: translate(-1px, -1px);
+    }
+
+    /* --- LEFT PANEL: PLAYER STATUS --- */
+    .profile-card {
+      position: sticky;
+      top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hud-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #098f7e;
+      border-bottom: 1.5px solid var(--border-soft);
+      padding-bottom: 10px;
+    }
+
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--neon-cyan);
+      border: 1px solid var(--border-ink);
+      box-shadow: 0 0 8px var(--neon-cyan-glow);
+      animation: blinkDot 2.2s infinite ease-in-out;
+    }
+
+    @keyframes blinkDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .profile-header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .profile-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .profile-age {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: #edf2fa;
+      border: 1.5px solid var(--border-soft);
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .profile-age span {
+      color: var(--neon-pink);
+      font-weight: 700;
+    }
+
+    /* Animated Portrait Viewport (Light Cyber-Sky Backdrop) */
+    .avatar-frame {
+      position: relative;
+      height: 245px;
+      border: 1.5px solid var(--border-ink);
+      background: linear-gradient(180deg, #dce6f7 0%, #e9e2f8 100%);
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transition: box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Faint Game Grid inside Portrait */
+    .avatar-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(27, 34, 56, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(27, 34, 56, 0.04) 1px, transparent 1px);
+      background-size: 18px 18px;
+      pointer-events: none;
+    }
+
+    .avatar-frame svg {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .avatar-caption {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--border-ink);
+      padding: 3px 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      box-shadow: 2px 2px 0px rgba(27, 34, 56, 0.15);
+    }
+
+    /* Avatar Animations */
+    .anim-breathe {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: breathe 4.6s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.2px); }
+    }
+
+    .anim-hair-sway {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: hairSway 5.5s ease-in-out infinite;
+    }
+    @keyframes hairSway {
+      0%, 100% { transform: rotate(0deg) skewX(0deg); }
+      50% { transform: rotate(0.6deg) skewX(0.4deg); }
+    }
+
+    .anim-blink {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: blinkEyes 5s infinite;
+    }
+    @keyframes blinkEyes {
+      0%, 93%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.08); }
+    }
+
+    .anim-gleam {
+      animation: lensGleam 6.5s ease-in-out infinite;
+    }
+    @keyframes lensGleam {
+      0%, 72% { transform: translateX(-95px); opacity: 0; }
+      84% { opacity: 0.6; }
+      100% { transform: translateX(135px); opacity: 0; }
+    }
+
+    .anim-float {
+      animation: floatProp 3.2s ease-in-out infinite;
+    }
+    @keyframes floatProp {
+      0%, 100% { transform: translateY(0); opacity: 0.8; }
+      50% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* --- VIDEO GAME SEGMENTED STATUS BARS --- */
+    .stats-section {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      border-top: 1.5px solid var(--border-soft);
+      padding-top: 14px;
+    }
+
+    .stats-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+
+    .stats-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .stat-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .stat-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+    }
+
+    .stat-note {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .bar-track {
+      position: relative;
+      width: 100%;
+      height: 15px;
+      background: #e1e8f5;
+      border: 1.5px solid var(--border-ink);
+      padding: 2px;
+    }
+
+    .bar-track::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 16px,
+        rgba(248, 250, 255, 0.85) 16px,
+        rgba(248, 250, 255, 0.85) 18px
+      );
+      pointer-events: none;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .bar-mood {
+      background: linear-gradient(90deg, var(--neon-purple), var(--neon-pink));
+      box-shadow: 0 0 10px var(--neon-pink-glow);
+    }
+    .bar-health {
+      background: linear-gradient(90deg, #0ea5e9, var(--neon-cyan));
+      box-shadow: 0 0 10px var(--neon-cyan-glow);
+    }
+    .bar-money {
+      background: linear-gradient(90deg, #f97316, #facc15);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }
+
+    /* --- RIGHT PANEL: QUEST / LOG ARCHIVE --- */
+    .diary-panel {
+      min-height: 645px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .diary-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1.5px solid var(--border-soft);
+      padding-bottom: 14px;
+    }
+
+    .diary-heading {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .diary-heading span {
+      color: var(--neon-pink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      margin-right: 6px;
+    }
+
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .cat-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 6px 11px;
+      border: 1.5px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .cat-btn:hover {
+      color: var(--text-main);
+      border-color: var(--border-ink);
+      background: #edf4ff;
+    }
+
+    .cat-btn.active {
+      color: #09131c;
+      font-weight: 700;
+      background: var(--neon-cyan);
+      border-color: var(--border-ink);
+      box-shadow: 3px 3px 0px var(--border-ink);
+    }
+
+    /* Rectangular Log Entries */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .log-card {
+      position: relative;
+      background: var(--bg-slot);
+      border: 1.5px solid var(--border-soft);
+      border-left: 4px solid var(--neon-purple);
+      padding: 16px 18px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      transition: all 0.15s ease;
+    }
+
+    .log-card:hover {
+      background: #ffffff;
+      border-color: var(--border-ink);
+      border-left: 5px solid var(--neon-pink);
+      transform: translateX(4px);
+      box-shadow: 4px 4px 0px var(--neon-cyan);
+    }
+
+    .log-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .log-tag {
+      color: #0b6e61;
+      border: 1px solid var(--neon-cyan);
+      background: rgba(0, 210, 184, 0.14);
+      padding: 2px 7px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .log-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text-main);
+    }
+
+    .log-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .open-prompt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      border: 1.5px solid var(--border-soft);
+      background: #f5f8fe;
+      padding: 5px 10px;
+      transition: all 0.15s ease;
+    }
+
+    .log-card:hover .open-prompt {
+      color: #ffffff;
+      border-color: var(--border-ink);
+      background: var(--neon-pink);
+    }
+
+    /* Opened Story View */
+    .story-view {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeSlide 0.2s ease;
+    }
+
+    .story-view.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .story-action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .story-edit-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .back-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1.5px solid var(--border-ink);
+      background: var(--neon-cyan);
+      color: #08121a;
+      cursor: pointer;
+      box-shadow: 3px 3px 0px var(--border-ink);
+      transition: all 0.14s ease;
+    }
+
+    .back-btn:hover {
+      transform: translate(-1px, -1px);
+      background: #1bf2d6;
+    }
+
+    .story-article {
+      background: #ffffff;
+      border: 1.5px solid var(--border-ink);
+      border-top: 4px solid var(--neon-purple);
+      padding: 24px;
+    }
+
+    .story-article h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.7rem;
+      line-height: 1.2;
+      margin: 10px 0 6px;
+      color: var(--text-main);
+    }
+
+    .story-article .subtitle {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid var(--border-soft);
+    }
+
+    .story-body p {
+      line-height: 1.75;
+      margin-bottom: 14px;
+      font-size: 0.97rem;
+      color: #273047;
+    }
+
+    /* Comments Section */
+    .comments-box {
+      background: #f2f6fd;
+      border: 1.5px solid var(--border-soft);
+      padding: 20px;
+    }
+
+    .comments-box h3 {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--neon-purple);
+      margin-bottom: 14px;
+    }
+
+    .comment-form,
+    .hud-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .comment-form {
+      margin-bottom: 20px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #8b96b0;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--neon-pink);
+      box-shadow: 3px 3px 0px rgba(255, 31, 122, 0.2);
+    }
+
+    .comment-submit {
+      align-self: flex-end;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 9px 18px;
+      border: 1.5px solid var(--border-ink);
+      background: var(--neon-pink);
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 3px 3px 0px var(--border-ink);
+      transition: all 0.15s ease;
+    }
+
+    .comment-submit:hover {
+      transform: translate(-1px, -1px);
+      background: #ff3b8b;
+    }
+
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .comment-item {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-left: 3px solid var(--neon-cyan);
+      padding: 11px 14px;
+    }
+
+    .comment-author {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: #0b6e61;
+    }
+
+    .comment-date {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-left: 8px;
+    }
+
+    .comment-text {
+      margin-top: 5px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #273047;
+    }
+
+    /* --- HUD MODALS --- */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(21, 27, 46, 0.55);
+      backdrop-filter: blur(5px);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #f8faff;
+      border: 2px solid var(--border-ink);
+      box-shadow: 8px 8px 0px var(--neon-cyan);
+      padding: 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid var(--border-soft);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.04em;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .form-label span {
+      color: var(--neon-pink);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      background: #dce4f2;
+      border: 1.5px solid var(--border-ink);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 18px;
+      background: var(--neon-pink);
+      border: 1.5px solid var(--border-ink);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 18px;
+      background: var(--neon-pink);
+      border: 1.5px solid var(--border-ink);
+      cursor: pointer;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      padding-top: 14px;
+      border-top: 1.5px solid var(--border-soft);
+    }
+
+    .export-note {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 860px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+      .profile-card {
+        position: static;
+      }
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- LEFT PANEL: GAME HUD PROFILE -->
+    <aside class="hud-panel profile-card">
+      <div class="hud-topbar">
+        <span class="online-pill"><span class="status-dot"></span> SAVE FILE ACTIVE</span>
+        <span>LVL // CHILL</span>
+      </div>
+
+      <div class="profile-header">
+        <h1 class="profile-name" id="profileName">REN // ARCHIVE</h1>
+        <div class="profile-age">
+          <div>AGE [Y:M:D]</div>
+          <span id="ageDisplay">00:00:00</span>
+        </div>
+      </div>
+
+      <!-- Animated Male Portrait (Long Hair Covering Forehead + Glasses + Mood Expression) -->
+      <div class="avatar-frame" id="avatarFrame">
+        <div id="avatarArt" style="width:100%; height:100%;"></div>
+        <div class="avatar-caption" id="avatarCaption">IDLE // CHILL MODE</div>
+      </div>
+
+      <!-- Video Game Status Bars -->
+      <div class="stats-section">
+        <div class="stats-header-row">
+          <span class="stats-title">// PLAYER STATUS</span>
+          <button class="hud-btn" id="openStatsModalBtn">[ EDIT BARS ]</button>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-label-row">
+            <span class="stat-name">MOOD</span>
+            <span class="stat-note" id="moodText">Locked in & chill</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-mood" id="moodBar" style="width: 84%;"></div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-label-row">
+            <span class="stat-name">HEALTH</span>
+            <span class="stat-note" id="healthText">Running on iced coffee</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-health" id="healthBar" style="width: 68%;"></div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-label-row">
+            <span class="stat-name">MONEY</span>
+            <span class="stat-note" id="moneyText">Surviving till payday</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-money" id="moneyBar" style="width: 38%;"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL: QUEST / LOG ARCHIVE -->
+    <main class="hud-panel diary-panel">
+      <!-- List View -->
+      <div id="listView">
+        <div class="diary-top-bar">
+          <div class="diary-title-group">
+            <h2 class="diary-heading"><span>&gt;_</span> Daily Logs</h2>
+          </div>
+          <button class="hud-btn hud-btn-pink" id="openNewLogBtn">[ + NEW LOG ]</button>
+        </div>
+        <div class="category-tabs" id="categoryTabs"></div>
+        <div class="log-list" id="logList"></div>
+      </div>
+
+      <!-- Opened Story View -->
+      <div class="story-view" id="storyView">
+        <div class="story-action-bar">
+          <button class="back-btn" id="backBtn">[ &lt;- BACK TO LOGS ]</button>
+          <div class="story-edit-actions">
+            <button class="hud-btn" id="editCurrentLogBtn">[ EDIT LOG ]</button>
+            <button class="hud-btn hud-btn-pink" id="deleteCurrentLogBtn">[ DELETE ]</button>
+          </div>
+        </div>
+
+        <article class="story-article" id="storyArticle"></article>
+
+        <section class="comments-box">
+          <h3>// PLAYER COMMENTS</h3>
+          <form class="comment-form" id="commentForm">
+            <input type="text" id="commentAuthor" placeholder="Player name / handle..." required maxlength="40" />
+            <textarea id="commentInput" rows="3" placeholder="Leave a message on this log..." required maxlength="400"></textarea>
+            <button type="submit" class="comment-submit">[ POST COMMENT ]</button>
+          </form>
+          <div class="comment-list" id="commentList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: CUSTOMIZE BARS & PROFILE -->
+  <div class="modal-overlay" id="statsModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">// CUSTOMIZE STATUS BARS</div>
+        <button class="hud-btn" id="closeStatsModal">[ X ]</button>
+      </div>
+
+      <form class="hud-form" id="statsForm">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">DISPLAY NAME</label>
+            <input type="text" id="editProfileName" required maxlength="32" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">BIRTHDATE (AGE CALC)</label>
+            <input type="date" id="editBirthdate" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">MOOD LEVEL (CHANGES EXPRESSION) <span id="moodPctLabel">84%</span></label>
+          <input type="range" id="editMoodPct" min="0" max="100" />
+          <input type="text" id="editMoodText" placeholder="Explain your mood today..." required maxlength="45" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">HEALTH LEVEL <span id="healthPctLabel">68%</span></label>
+          <input type="range" id="editHealthPct" min="0" max="100" />
+          <input type="text" id="editHealthText" placeholder="Explain your health today..." required maxlength="45" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">MONEY LEVEL <span id="moneyPctLabel">38%</span></label>
+          <input type="range" id="editMoneyPct" min="0" max="100" />
+          <input type="text" id="editMoneyText" placeholder="Explain your money condition..." required maxlength="45" />
+        </div>
+
+        <div class="modal-footer">
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="hud-btn" id="exportDataBtn">[ EXPORT CODE ]</button>
+            <button type="button" class="hud-btn hud-btn-pink" id="resetAllBtn">[ RESET ]</button>
+          </div>
+          <button type="submit" class="hud-btn hud-btn-cyan">[ SAVE STATUS ]</button>
+        </div>
+        <p class="export-note" id="exportFeedback">
+          Drag the MOOD slider to watch the avatar change between sad and happy! Use [ EXPORT CODE ] to copy your data for hosting.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ADD / EDIT LOG -->
+  <div class="modal-overlay" id="logModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="logModalTitle">// CREATE NEW LOG</div>
+        <button class="hud-btn" id="closeLogModal">[ X ]</button>
+      </div>
+
+      <form class="hud-form" id="logForm">
+        <div class="form-group">
+          <label class="form-label">LOG TITLE</label>
+          <input type="text" id="logTitleInput" placeholder="e.g., Late Night Ramen Quest" required maxlength="80" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">SUBTITLE</label>
+          <input type="text" id="logSubtitleInput" placeholder="Short hook or summary..." required maxlength="120" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">CATEGORY (SELECT OR TYPE NEW)</label>
+            <input type="text" id="logCategoryInput" list="categorySuggestions" placeholder="e.g., Daily Life" required maxlength="24" />
+            <datalist id="categorySuggestions"></datalist>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">DATE</label>
+            <input type="date" id="logDateInput" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">STORY VIBE / AVATAR BACKDROP</label>
+          <select id="logAvatarInput">
+            <option value="default">IDLE // Chill Mode (Cyan Glow)</option>
+            <option value="coffee">BUFF // Coffee Time (Emerald Glow)</option>
+            <option value="adventure">QUEST // Outside Walk (Gold Glow)</option>
+            <option value="broke">CRITICAL // Low Gold (Pink Glow)</option>
+            <option value="sleepy">TIRED // Late Night Half-Lidded (Purple Glow)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">STORY ENTRY (PRESS ENTER FOR NEW PARAGRAPH)</label>
+          <textarea id="logBodyInput" rows="6" placeholder="Write your story here..." required></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="hud-btn" id="cancelLogModal">[ CANCEL ]</button>
+          <button type="submit" class="hud-btn hud-btn-cyan" id="saveLogSubmitBtn">[ PUBLISH LOG ]</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. DEFAULT PROFILE & STORIES
+    // =========================================================
+    const DEFAULT_PROFILE = {
+      name: "REN // ARCHIVE",
+      birthdate: "2003-08-19",
+      todayStatus: {
+        mood:   { percent: 84, text: "Locked in & chill" },
+        health: { percent: 68, text: "Running on iced coffee" },
+        money:  { percent: 38, text: "Surviving till payday" }
+      }
+    };
+
+    const DEFAULT_STORIES = [
+      {
+        id: "log-1",
+        date: "2026-12-04",
+        category: "Daily Life",
+        avatarKey: "coffee",
+        title: "Midnight Coding & Iced Black Coffee",
+        subtitle: "Why my brain refuses to work before 11 PM.",
+        paragraphs: [
+          "Told myself I was going to sleep early tonight. Instead, I put on a lo-fi playlist, brewed a tall glass of iced black coffee, and spent two hours tweaking my website layout.",
+          "There's something undefeated about late-night focus—no messages popping up, just the hum of the PC fans and neon light reflecting off my glasses."
+        ]
+      },
+      {
+        id: "log-2",
+        date: "2026-12-02",
+        category: "Money Talk",
+        avatarKey: "broke",
+        title: "Opened My Banking App (Big Mistake)",
+        subtitle: "Critical damage to my gold reserves after the weekend.",
+        paragraphs: [
+          "There really needs to be a boss warning screen before banking apps display your weekend transaction history.",
+          "Between Steam sale impulse buys and midnight food delivery, my money bar is blinking red. Looks like home-cooked meals and instant noodles until payday."
+        ]
+      },
+      {
+        id: "log-3",
+        date: "2026-11-29",
+        category: "Side Quests",
+        avatarKey: "adventure",
+        title: "Rainy Walk Down the Neon Alley",
+        subtitle: "Went out for fresh air and found a hidden arcade.",
+        paragraphs: [
+          "It rained right before sunset and turned the whole street into a puddle-mirror of cyan and pink shop signs. Put my headphones on and walked aimlessly for 40 minutes.",
+          "Ended up stumbling across an old retro arcade tucked behind a convenience store. Played two rounds of rhythm games and walked home completely reset."
+        ]
+      },
+      {
+        id: "log-4",
+        date: "2026-11-25",
+        category: "Late Night",
+        avatarKey: "sleepy",
+        title: "02:14 AM Save Point",
+        subtitle: "Running on 12% battery and staring at the ceiling.",
+        paragraphs: [
+          "Took off my glasses, shut down the rig, and laid down—only for my brain to suddenly replay random memories from five years ago.",
+          "Note to self: stop drinking caffeine past 8 PM. Logging off for real this time."
+        ]
+      }
+    ];
+
+    const STORAGE_KEYS = {
+      profile: "ren_archive_profile_v2",
+      stories: "ren_archive_stories_v2"
+    };
+
+    function loadProfile() {
+      const saved = localStorage.getItem(STORAGE_KEYS.profile);
+      return saved ? JSON.parse(saved) : structuredClone(DEFAULT_PROFILE);
+    }
+
+    function loadStories() {
+      const saved = localStorage.getItem(STORAGE_KEYS.stories);
+      return saved ? JSON.parse(saved) : structuredClone(DEFAULT_STORIES);
+    }
+
+    let MY_PROFILE = loadProfile();
+    let STORIES = loadStories();
+    let activeCategory = "All";
+    let activeStoryId = null;
+    let activeAvatarKey = "default";
+    let editingLogId = null;
+
+    // =========================================================
+    // 2. ANIMATED MALE AVATAR (Forehead Covered + Mood-Reactive)
+    // =========================================================
+    const STORY_THEMES = {
+      default: {
+        caption: "IDLE // CHILL MODE",
+        rimColor: "#00d2b8",
+        bgTop: "#dce6f7",
+        bgBottom: "#e8e0f8",
+        eyeOpen: true,
+        prop: ""
+      },
+      coffee: {
+        caption: "BUFF // CAFFEINATED",
+        rimColor: "#00d2b8",
+        bgTop: "#d4f2ee",
+        bgBottom: "#e1ebf8",
+        eyeOpen: true,
+        prop: "coffee"
+      },
+      broke: {
+        caption: "STATUS // LOW GOLD",
+        rimColor: "#ff1f7a",
+        bgTop: "#f6dce8",
+        bgBottom: "#e6e0f5",
+        eyeOpen: true,
+        prop: "alert"
+      },
+      adventure: {
+        caption: "QUEST // SIDE QUEST",
+        rimColor: "#f59e0b",
+        bgTop: "#f7ecd2",
+        bgBottom: "#e1eaf8",
+        eyeOpen: true,
+        prop: "spark"
+      },
+      sleepy: {
+        caption: "HP // LOW BATTERY",
+        rimColor: "#7c3aed",
+        bgTop: "#ddd6f5",
+        bgBottom: "#d4dff2",
+        eyeOpen: false,
+        prop: "sleep"
+      }
+    };
+
+    // Dynamically generate Eyebrows & Mouth based on Mood % (0 - 100)
+    function getMoodExpression(moodPercent) {
+      if (moodPercent >= 80) {
+        // Very Happy
+        return {
+          brows: `
+            <path d="M93 99 Q106 94 119 100" stroke="#161420" stroke-width="3.2" fill="none" stroke-linecap="square"/>
+            <path d="M141 100 Q154 94 167 99" stroke="#161420" stroke-width="3.2" fill="none" stroke-linecap="square"/>
+          `,
+          mouth: `
+            <path d="M116 149 Q130 163 144 149 Q130 152 116 149 Z" fill="#fff7f5" stroke="#85514a" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M124 159.5 Q130 161.5 136 159.5" stroke="#b88477" stroke-width="1.2" fill="none" opacity="0.7"/>
+          `
+        };
+      } else if (moodPercent >= 60) {
+        // Happy / Good
+        return {
+          brows: `
+            <path d="M93 101 Q106 98 119 102" stroke="#161420" stroke-width="3.2" fill="none" stroke-linecap="square"/>
+            <path d="M141 102 Q154 98 167 101" stroke="#161420" stroke-width="3.2" fill="none" stroke-linecap="square"/>
+          `,
+          mouth: `
+            <path d="M118 150 Q130 158 142 150" stroke="#85514a" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+            <path d="M125 157 Q130 158.5 135 157" stroke="#b88477" stroke-width="1.2" fill="none" opacity="0.7"/>
+          `
+        };
+      } else if (moodPercent >= 40) {
+        // Neutral / Chill
+        return {
+          brows: `
+            <line x1="93" y1="103" x2="119" y2="103" stroke="#161420" stroke-width="3.2"/>
+            <line x1="141" y1="103" x2="167" y2="103" stroke="#161420" stroke-width="3.2"/>
+          `,
+          mouth: `
+            <line x1="120" y1="153" x2="140" y2="153" stroke="#85514a" stroke-width="2.1" stroke-linecap="round"/>
+            <line x1="126" y1="157" x2="134" y2="157" stroke="#b88477" stroke-width="1.2" opacity="0.65"/>
+          `
+        };
+      } else if (moodPercent >= 20) {
+        // Sad / Down
+        return {
+          brows: `
+            <path d="M93 106 L119 100" stroke="#161420" stroke-width="3.2" fill="none" stroke-linecap="square"/>
+            <path d="M141 100 L167 106" stroke="#161420" stroke-width="3.2" fill="none" stroke-linecap="square"/>
+          `,
+          mouth: `
+            <path d="M119 156 Q130 149 141 156" stroke="#85514a" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+            <line x1="126" y1="158.5" x2="134" y2="158.5" stroke="#b88477" stroke-width="1.1" opacity="0.6"/>
+          `
+        };
+      } else {
+        // Very Sad / Miserable
+        return {
+          brows: `
+            <path d="M93 108 Q106 104 119 98" stroke="#161420" stroke-width="3.2" fill="none" stroke-linecap="square"/>
+            <path d="M141 98 Q154 104 167 108" stroke="#161420" stroke-width="3.2" fill="none" stroke-linecap="square"/>
+          `,
+          mouth: `
+            <path d="M117 158 Q130 146 143 158" stroke="#85514a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <path d="M124 159.5 Q130 158 136 159.5" stroke="#b88477" stroke-width="1.1" fill="none" opacity="0.6"/>
+          `
+        };
+      }
+    }
+
+    function buildMaleAvatarSVG(themeKey, moodPercent) {
+      const cfg = STORY_THEMES[themeKey] || STORY_THEMES.default;
+      const expr = getMoodExpression(moodPercent);
+
+      const eyes = cfg.eyeOpen
+        ? `<g class="anim-blink">
+            <polygon points="97,117 107,113 118,116 116,121 99,121" fill="#ffffff"/>
+            <circle cx="107.5" cy="117" r="3.9" fill="#231c33"/>
+            <circle cx="107.5" cy="117" r="1.9" fill="#07050c"/>
+            <circle cx="109" cy="115.6" r="1.1" fill="#ffffff"/>
+            <path d="M96 116 L107 112.5 L119 115.5" stroke="#110e18" stroke-width="2.4" fill="none"/>
+
+            <polygon points="142,116 153,113 163,117 161,121 144,121" fill="#ffffff"/>
+            <circle cx="152.5" cy="117" r="3.9" fill="#231c33"/>
+            <circle cx="152.5" cy="117" r="1.9" fill="#07050c"/>
+            <circle cx="154" cy="115.6" r="1.1" fill="#ffffff"/>
+            <path d="M141 115.5 L153 112.5 L164 116" stroke="#110e18" stroke-width="2.4" fill="none"/>
+          </g>`
+        : `<g>
+            <line x1="97" y1="117" x2="118" y2="118" stroke="#110e18" stroke-width="2.5"/>
+            <line x1="100" y1="113.5" x2="115" y2="114" stroke="#966c5d" stroke-width="1.2" opacity="0.6"/>
+            <line x1="142" y1="118" x2="163" y2="117" stroke="#110e18" stroke-width="2.5"/>
+            <line x1="145" y1="114" x2="160" y2="113.5" stroke="#966c5d" stroke-width="1.2" opacity="0.6"/>
+          </g>`;
+
+      let propSVG = "";
+      if (cfg.prop === "coffee") {
+        propSVG = `<g class="anim-float">
+          <line x1="212" y1="173" x2="212" y2="158" stroke="${cfg.rimColor}" stroke-width="1.8"/>
+          <line x1="221" y1="175" x2="221" y2="162" stroke="${cfg.rimColor}" stroke-width="1.8"/>
+          <rect x="204" y="180" width="24" height="28" fill="#ffffff" stroke="#1b2238" stroke-width="1.8"/>
+          <rect x="228" y="186" width="6" height="12" fill="none" stroke="#1b2238" stroke-width="1.6"/>
+        </g>`;
+      } else if (cfg.prop === "alert") {
+        propSVG = `<g class="anim-float">
+          <rect x="202" y="56" width="26" height="26" fill="#ffffff" stroke="#ff1f7a" stroke-width="2"/>
+          <text x="215" y="75" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="bold" fill="#ff1f7a">!</text>
+        </g>`;
+      } else if (cfg.prop === "spark") {
+        propSVG = `<g class="anim-float">
+          <rect x="209" y="66" width="12" height="12" transform="rotate(45 215 72)" fill="#ffffff" stroke="${cfg.rimColor}" stroke-width="2"/>
+          <circle cx="215" cy="72" r="2.2" fill="${cfg.rimColor}"/>
+        </g>`;
+      } else if (cfg.prop === "sleep") {
+        propSVG = `<g class="anim-float">
+          <text x="204" y="74" font-family="JetBrains Mono, monospace" font-size="14" font-weight="bold" fill="#7c3aed">Z</text>
+          <text x="216" y="60" font-family="JetBrains Mono, monospace" font-size="18" font-weight="bold" fill="#00a896">Z</text>
+        </g>`;
+      }
+
+      return `
+        <svg viewBox="0 0 260 245" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="maleSkin" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f0cbb8"/>
+              <stop offset="100%" stop-color="#d8aa94"/>
+            </linearGradient>
+            <linearGradient id="maleNeck" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#bc8976"/>
+              <stop offset="100%" stop-color="#d8aa94"/>
+            </linearGradient>
+            <linearGradient id="maleHair" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#222030"/>
+              <stop offset="55%" stop-color="#161522"/>
+              <stop offset="100%" stop-color="#2b273d"/>
+            </linearGradient>
+            <linearGradient id="hoodieGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#262e4a"/>
+              <stop offset="100%" stop-color="#171d31"/>
+            </linearGradient>
+            <clipPath id="rectLensClip">
+              <rect x="88" y="106" width="38" height="22" rx="1"/>
+              <rect x="134" y="106" width="38" height="22" rx="1"/>
+            </clipPath>
+          </defs>
+
+          <!-- Soft Neon Halo Behind Character -->
+          <rect x="64" y="42" width="132" height="150" fill="${cfg.rimColor}" opacity="0.16" filter="blur(20px)"/>
+
+          <!-- NORMAL LONG MALE HAIR (BACK LAYER - Natural Shoulder-Length Layers) -->
+          <g class="anim-hair-sway">
+            <path d="M76 82 C66 128, 64 185, 68 232 C76 236, 86 234, 92 225 L168 225 C174 234, 184 236, 192 232 C196 185, 194 128, 184 82 C175 40, 85 40, 76 82 Z"
+                  fill="url(#maleHair)"/>
+            <!-- Natural soft strand tips behind shoulders -->
+            <path d="M68 188 C65 212, 66 228, 72 236 C78 224, 80 206, 82 190 Z" fill="#1b1929"/>
+            <path d="M192 188 C195 212, 194 228, 188 236 C182 224, 180 206, 178 190 Z" fill="#1b1929"/>
+            <!-- Subtle Rim Accent -->
+            <path d="M75 94 C68 135, 66 182, 69 228" stroke="${cfg.rimColor}" stroke-width="1.6" fill="none" opacity="0.65"/>
+            <path d="M185 94 C192 135, 194 182, 191 228" stroke="${cfg.rimColor}" stroke-width="1.6" fill="none" opacity="0.65"/>
+          </g>
+
+          <!-- UPPER BODY & HEAD -->
+          <g class="anim-breathe">
+            <!-- Broad Shoulders & Jacket/Hoodie -->
+            <path d="M36 245 L46 202 L94 185 L166 185 L214 202 L224 245 Z"
+                  fill="url(#hoodieGrad)" stroke="#121626" stroke-width="1.5"/>
+            <path d="M92 186 L104 206 L130 214 L156 206 L168 186" fill="#1b2238" stroke="${cfg.rimColor}" stroke-width="1.6"/>
+            <line x1="130" y1="214" x2="130" y2="245" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+
+            <!-- Thick Neck + Adam's Apple Shadow -->
+            <path d="M108 158 L106 192 L130 206 L154 192 L152 158 Z" fill="url(#maleNeck)"/>
+            <path d="M126 182 L130 186 L134 182" stroke="#9e6d5b" stroke-width="1.4" fill="none" opacity="0.7"/>
+            <polygon points="109,163 130,178 151,163 130,171" fill="#9a6857" opacity="0.55"/>
+
+            <!-- Ears -->
+            <path d="M85 113 L79 117 L81 134 L88 136" fill="#deb09a" stroke="#b8846f" stroke-width="1"/>
+            <path d="M175 113 L181 117 L179 134 L172 136" fill="#deb09a" stroke="#b8846f" stroke-width="1"/>
+
+            <!-- Angular Masculine Jawline & Face -->
+            <path d="M85 88 L86 130 L102 158 L120 171 L140 171 L158 158 L174 130 L175 88 C174 54, 86 54, 85 88 Z"
+                  fill="url(#maleSkin)"/>
+
+            <!-- Cheekbone Contour -->
+            <path d="M89 132 L101 144" stroke="#be8b77" stroke-width="1.4" opacity="0.35"/>
+            <path d="M171 132 L159 144" stroke="#be8b77" stroke-width="1.4" opacity="0.35"/>
+
+            <!-- Defined Nose Bridge -->
+            <path d="M130 112 L127 134 L134 136" stroke="#b5806c" stroke-width="1.8" fill="none" stroke-linecap="square"/>
+            <path d="M125 138 L130 140 L135 138" stroke="#9e6c5a" stroke-width="1.4" fill="none" opacity="0.75"/>
+
+            <!-- Mood-Reactive Eyebrows & Mouth + Eyes -->
+            ${expr.brows}
+            ${eyes}
+            ${expr.mouth}
+
+            <!-- DARK TITANIUM RECTANGULAR GLASSES -->
+            <g>
+              <rect x="88" y="106" width="38" height="22" rx="1" fill="rgba(0, 210, 184, 0.08)"/>
+              <rect x="134" y="106" width="38" height="22" rx="1" fill="rgba(0, 210, 184, 0.08)"/>
+              <g clip-path="url(#rectLensClip)">
+                <polygon class="anim-gleam" points="85,100 97,100 83,136 71,136" fill="#ffffff" opacity="0.55"/>
+              </g>
+              <rect x="88" y="106" width="38" height="22" rx="1" fill="none" stroke="#1b2238" stroke-width="2.5"/>
+              <rect x="134" y="106" width="38" height="22" rx="1" fill="none" stroke="#1b2238" stroke-width="2.5"/>
+              <line x1="126" y1="112" x2="134" y2="112" stroke="#1b2238" stroke-width="2.4"/>
+              <line x1="84" y1="113" x2="88" y2="113" stroke="#1b2238" stroke-width="2.3"/>
+              <line x1="172" y1="113" x2="176" y2="113" stroke="#1b2238" stroke-width="2.3"/>
+            </g>
+
+            <!-- FRONT HAIR COVERING FOREHEAD (Normal Long Layered Male Hair) -->
+            <!-- Full Crown & Forehead Coverage down to Eyebrows/Glasses Top -->
+            <path d="M80 96 C78 46, 182 46, 180 96 L174 102 C164 96, 152 94, 142 99 L134 86 L127 100 C116 94, 102 95, 88 102 Z"
+                  fill="url(#maleHair)"/>
+            <!-- Natural Overlapping Forehead Bangs Covering Forehead -->
+            <path d="M90 66 C87 82, 88 94, 92 103 C97 95, 101 84, 105 68 Z" fill="#1c1a2a"/>
+            <path d="M104 62 C102 80, 103 94, 109 101 C114 91, 117 79, 121 62 Z" fill="#232033"/>
+            <path d="M119 60 C118 78, 120 93, 126 101 C130 90, 132 76, 133 60 Z" fill="#191726"/>
+            <path d="M132 60 C134 78, 136 92, 142 100 C145 89, 146 76, 146 62 Z" fill="#242136"/>
+            <path d="M145 62 C148 79, 151 92, 158 100 C160 89, 160 77, 158 65 Z" fill="#1c1a2a"/>
+            <path d="M157 65 C163 81, 166 93, 171 102 C173 91, 173 79, 170 68 Z" fill="#222030"/>
+
+            <!-- Side Long Strands Framing Cheeks & Neck Naturally -->
+            <path d="M82 76 C75 112, 74 156, 77 204 C82 184, 86 154, 88 102 Z" fill="#191726"/>
+            <path d="M178 76 C185 112, 186 156, 183 204 C178 184, 174 154, 172 102 Z" fill="#191726"/>
+
+            <!-- Natural Soft Hair Shine -->
+            <path d="M96 68 Q130 58 164 68" stroke="rgba(255,255,255,0.18)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          </g>
+
+          ${propSVG}
+        </svg>
+      `;
+    }
+
+    // =========================================================
+    // 3. UTILITIES & RENDERING
+    // =========================================================
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function updateAge() {
+      const birth = new Date(MY_PROFILE.birthdate);
+      if (isNaN(birth.getTime())) {
+        document.getElementById("ageDisplay").textContent = "00:00:00";
+        return;
+      }
+      const now = new Date();
+      let years = now.getFullYear() - birth.getFullYear();
+      let months = now.getMonth() - birth.getMonth();
+      let days = now.getDate() - birth.getDate();
+
+      if (days < 0) {
+        months--;
+        days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+      }
+      if (months < 0) {
+        years--;
+        months += 12;
+      }
+      const pad = (n) => String(Math.max(0, n)).padStart(2, "0");
+      document.getElementById("ageDisplay").textContent = `${pad(years)}:${pad(months)}:${pad(days)}`;
+    }
+
+    function setAvatar(themeKey, moodOverride = null) {
+      activeAvatarKey = themeKey || "default";
+      const cfg = STORY_THEMES[activeAvatarKey] || STORY_THEMES.default;
+      const moodPct = moodOverride !== null ? moodOverride : MY_PROFILE.todayStatus.mood.percent;
+
+      const frame = document.getElementById("avatarFrame");
+      frame.style.background = `linear-gradient(180deg, ${cfg.bgTop} 0%, ${cfg.bgBottom} 100%)`;
+      frame.style.borderColor = "#1b2238";
+      frame.style.boxShadow = `4px 4px 0px ${cfg.rimColor}`;
+
+      document.getElementById("avatarArt").innerHTML = buildMaleAvatarSVG(activeAvatarKey, moodPct);
+      const caption = document.getElementById("avatarCaption");
+      caption.textContent = cfg.caption;
+      caption.style.borderColor = cfg.rimColor;
+    }
+
+    function renderProfile() {
+      document.getElementById("profileName").textContent = MY_PROFILE.name;
+      updateAge();
+
+      const { mood, health, money } = MY_PROFILE.todayStatus;
+      document.getElementById("moodBar").style.width = mood.percent + "%";
+      document.getElementById("moodText").textContent = mood.text;
+      document.getElementById("healthBar").style.width = health.percent + "%";
+      document.getElementById("healthText").textContent = health.text;
+      document.getElementById("moneyBar").style.width = money.percent + "%";
+      document.getElementById("moneyText").textContent = money.text;
+
+      // Refresh avatar so mood expression matches immediately!
+      setAvatar(activeAvatarKey);
+    }
+
+    function renderCategories() {
+      const categories = ["All", ...new Set(STORIES.map(s => s.category))];
+      if (!categories.includes(activeCategory)) activeCategory = "All";
+
+      const container = document.getElementById("categoryTabs");
+      container.innerHTML = "";
+
+      categories.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = "cat-btn" + (cat === activeCategory ? " active" : "");
+        btn.textContent = `[ ${cat} ]`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          renderCategories();
+          renderLogList();
+        };
+        container.appendChild(btn);
+      });
+
+      const datalist = document.getElementById("categorySuggestions");
+      datalist.innerHTML = [...new Set(STORIES.map(s => s.category))]
+        .map(cat => `<option value="${escapeHTML(cat)}">`)
+        .join("");
+    }
+
+    function renderLogList() {
+      const container = document.getElementById("logList");
+      container.innerHTML = "";
+
+      const filtered = activeCategory === "All"
+        ? STORIES
+        : STORIES.filter(s => s.category === activeCategory);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;">// No logs found. Click [ + NEW LOG ] to add one.</p>`;
+        return;
+      }
+
+      filtered.forEach(story => {
+        const card = document.createElement("div");
+        card.className = "log-card";
+        card.onclick = () => openStory(story.id);
+        card.innerHTML = `
+          <div>
+            <div class="log-meta">
+              <span class="log-tag">${escapeHTML(story.category)}</span>
+              <span>${escapeHTML(story.date)}</span>
+            </div>
+            <div class="log-title">${escapeHTML(story.title)}</div>
+            <div class="log-subtitle">${escapeHTML(story.subtitle)}</div>
+          </div>
+          <div class="open-prompt">[ OPEN ]</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function openStory(id) {
+      const story = STORIES.find(s => s.id === id);
+      if (!story) return;
+
+      activeStoryId = id;
+      setAvatar(story.avatarKey);
+
+      document.getElementById("storyArticle").innerHTML = `
+        <div class="log-meta">
+          <span class="log-tag">${escapeHTML(story.category)}</span>
+          <span>${escapeHTML(story.date)}</span>
+        </div>
+        <h2>${escapeHTML(story.title)}</h2>
+        <div class="subtitle">${escapeHTML(story.subtitle)}</div>
+        <div class="story-body">
+          ${story.paragraphs.map(p => `<p>${escapeHTML(p)}</p>`).join("")}
+        </div>
+      `;
+
+      document.getElementById("listView").style.display = "none";
+      document.getElementById("storyView").classList.add("active");
+      renderComments(id);
+    }
+
+    function closeStoryView() {
+      activeStoryId = null;
+      setAvatar("default");
+      document.getElementById("storyView").classList.remove("active");
+      document.getElementById("listView").style.display = "block";
+    }
+
+    document.getElementById("backBtn").onclick = closeStoryView;
+
+    // =========================================================
+    // 4. CUSTOMIZE STATUS BARS MODAL (Live Mood Preview!)
+    // =========================================================
+    const statsModal = document.getElementById("statsModal");
+
+    function syncSliderLabels(previewAvatar = false) {
+      const moodVal = Number(document.getElementById("editMoodPct").value);
+      document.getElementById("moodPctLabel").textContent = moodVal + "%";
+      document.getElementById("healthPctLabel").textContent = document.getElementById("editHealthPct").value + "%";
+      document.getElementById("moneyPctLabel").textContent = document.getElementById("editMoneyPct").value + "%";
+
+      if (previewAvatar) {
+        document.getElementById("moodBar").style.width = moodVal + "%";
+        setAvatar(activeAvatarKey, moodVal);
+      }
+    }
+
+    document.getElementById("editMoodPct").oninput = () => syncSliderLabels(true);
+    document.getElementById("editHealthPct").oninput = () => syncSliderLabels(false);
+    document.getElementById("editMoneyPct").oninput = () => syncSliderLabels(false);
+
+    document.getElementById("openStatsModalBtn").onclick = () => {
+      document.getElementById("editProfileName").value = MY_PROFILE.name;
+      document.getElementById("editBirthdate").value = MY_PROFILE.birthdate;
+
+      document.getElementById("editMoodPct").value = MY_PROFILE.todayStatus.mood.percent;
+      document.getElementById("editMoodText").value = MY_PROFILE.todayStatus.mood.text;
+
+      document.getElementById("editHealthPct").value = MY_PROFILE.todayStatus.health.percent;
+      document.getElementById("editHealthText").value = MY_PROFILE.todayStatus.health.text;
+
+      document.getElementById("editMoneyPct").value = MY_PROFILE.todayStatus.money.percent;
+      document.getElementById("editMoneyText").value = MY_PROFILE.todayStatus.money.text;
+
+      syncSliderLabels(false);
+      document.getElementById("exportFeedback").style.color = "var(--text-muted)";
+      document.getElementById("exportFeedback").textContent = "Drag the MOOD slider to watch the avatar change between sad and happy! Use [ EXPORT CODE ] to copy your data for hosting.";
+      statsModal.classList.add("open");
+    };
+
+    function cancelStatsModal() {
+      renderProfile(); // Restore saved mood bar & avatar expression if canceled
+      statsModal.classList.remove("open");
+    }
+
+    document.getElementById("closeStatsModal").onclick = cancelStatsModal;
+
+    document.getElementById("statsForm").onsubmit = (e) => {
+      e.preventDefault();
+      MY_PROFILE = {
+        name: document.getElementById("editProfileName").value.trim(),
+        birthdate: document.getElementById("editBirthdate").value,
+        todayStatus: {
+          mood: {
+            percent: Number(document.getElementById("editMoodPct").value),
+            text: document.getElementById("editMoodText").value.trim()
+          },
+          health: {
+            percent: Number(document.getElementById("editHealthPct").value),
+            text: document.getElementById("editHealthText").value.trim()
+          },
+          money: {
+            percent: Number(document.getElementById("editMoneyPct").value),
+            text: document.getElementById("editMoneyText").value.trim()
+          }
+        }
+      };
+
+      localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(MY_PROFILE));
+      renderProfile();
+      statsModal.classList.remove("open");
+    };
+
+    document.getElementById("exportDataBtn").onclick = async () => {
+      const exportSnippet = `const DEFAULT_PROFILE = ${JSON.stringify(MY_PROFILE, null, 2)};\n\nconst DEFAULT_STORIES = ${JSON.stringify(STORIES, null, 2)};`;
+      try {
+        await navigator.clipboard.writeText(exportSnippet);
+        document.getElementById("exportFeedback").style.color = "#098f7e";
+        document.getElementById("exportFeedback").textContent = "COPIED! Paste this over DEFAULT_PROFILE & DEFAULT_STORIES in your HTML file to make edits permanent for all visitors.";
+      } catch {
+        document.getElementById("exportFeedback").textContent = "Clipboard blocked — open browser console to copy exported data.";
+        console.log(exportSnippet);
+      }
+    };
+
+    document.getElementById("resetAllBtn").onclick = () => {
+      if (!confirm("Reset profile bars and stories back to starter defaults?")) return;
+      localStorage.removeItem(STORAGE_KEYS.profile);
+      localStorage.removeItem(STORAGE_KEYS.stories);
+      MY_PROFILE = loadProfile();
+      STORIES = loadStories();
+      renderProfile();
+      renderCategories();
+      renderLogList();
+      closeStoryView();
+      statsModal.classList.remove("open");
+    };
+
+    // =========================================================
+    // 5. ADD / EDIT / DELETE LOGS MODAL
+    // =========================================================
+    const logModal = document.getElementById("logModal");
+
+    function openLogModal(storyToEdit = null) {
+      editingLogId = storyToEdit ? storyToEdit.id : null;
+      document.getElementById("logModalTitle").textContent = storyToEdit ? "// EDIT LOG ENTRY" : "// CREATE NEW LOG";
+      document.getElementById("saveLogSubmitBtn").textContent = storyToEdit ? "[ UPDATE LOG ]" : "[ PUBLISH LOG ]";
+
+      document.getElementById("logTitleInput").value = storyToEdit ? storyToEdit.title : "";
+      document.getElementById("logSubtitleInput").value = storyToEdit ? storyToEdit.subtitle : "";
+      document.getElementById("logCategoryInput").value = storyToEdit ? storyToEdit.category : "";
+      document.getElementById("logDateInput").value = storyToEdit ? storyToEdit.date : new Date().toISOString().slice(0, 10);
+      document.getElementById("logAvatarInput").value = storyToEdit ? storyToEdit.avatarKey : "default";
+      document.getElementById("logBodyInput").value = storyToEdit ? storyToEdit.paragraphs.join("\n\n") : "";
+
+      logModal.classList.add("open");
+    }
+
+    document.getElementById("openNewLogBtn").onclick = () => openLogModal(null);
+    document.getElementById("closeLogModal").onclick = () => logModal.classList.remove("open");
+    document.getElementById("cancelLogModal").onclick = () => logModal.classList.remove("open");
+
+    document.getElementById("editCurrentLogBtn").onclick = () => {
+      const story = STORIES.find(s => s.id === activeStoryId);
+      if (story) openLogModal(story);
+    };
+
+    document.getElementById("deleteCurrentLogBtn").onclick = () => {
+      if (!activeStoryId) return;
+      if (!confirm("Delete this log entry?")) return;
+      STORIES = STORIES.filter(s => s.id !== activeStoryId);
+      localStorage.setItem(STORAGE_KEYS.stories, JSON.stringify(STORIES));
+      closeStoryView();
+      renderCategories();
+      renderLogList();
+    };
+
+    document.getElementById("logForm").onsubmit = (e) => {
+      e.preventDefault();
+      const rawBody = document.getElementById("logBodyInput").value.trim();
+      const paragraphs = rawBody.split(/\n+/).map(p => p.trim()).filter(Boolean);
+
+      const newEntry = {
+        id: editingLogId || ("log-" + Date.now()),
+        title: document.getElementById("logTitleInput").value.trim(),
+        subtitle: document.getElementById("logSubtitleInput").value.trim(),
+        category: document.getElementById("logCategoryInput").value.trim(),
+        date: document.getElementById("logDateInput").value,
+        avatarKey: document.getElementById("logAvatarInput").value,
+        paragraphs: paragraphs.length ? paragraphs : [rawBody]
+      };
+
+      if (editingLogId) {
+        const idx = STORIES.findIndex(s => s.id === editingLogId);
+        if (idx !== -1) STORIES[idx] = newEntry;
+      } else {
+        STORIES.unshift(newEntry);
+      }
+
+      localStorage.setItem(STORAGE_KEYS.stories, JSON.stringify(STORIES));
+      renderCategories();
+      renderLogList();
+
+      if (editingLogId && activeStoryId === editingLogId) {
+        openStory(editingLogId);
+      }
+
+      logModal.classList.remove("open");
+    };
+
+    statsModal.addEventListener("click", (e) => {
+      if (e.target === statsModal) cancelStatsModal();
+    });
+    logModal.addEventListener("click", (e) => {
+      if (e.target === logModal) logModal.classList.remove("open");
+    });
+
+    // =========================================================
+    // 6. COMMENTS SYSTEM (Local Demo Storage)
+    // =========================================================
+    function getComments(storyId) {
+      const saved = localStorage.getItem("game_log_comments_" + storyId);
+      if (saved) return JSON.parse(saved);
+      if (storyId === "log-1") {
+        return [{ author: "Player_02", date: "2026-12-04", text: "Late night iced coffee + chill coding session is peak." }];
+      }
+      return [];
+    }
+
+    function renderComments(storyId) {
+      const list = document.getElementById("commentList");
+      const comments = getComments(storyId);
+
+      if (comments.length === 0) {
+        list.innerHTML = `<p style="color: var(--text-muted); font-size: 0.82rem; font-family: 'JetBrains Mono', monospace;">// No comments logged yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = comments.map(c => `
+        <div class="comment-item">
+          <div>
+            <span class="comment-author">&gt; ${escapeHTML(c.author)}</span>
+            <span class="comment-date">[${escapeHTML(c.date)}]</span>
+          </div>
+          <div class="comment-text">${escapeHTML(c.text)}</div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("commentForm").onsubmit = (e) => {
+      e.preventDefault();
+      if (!activeStoryId) return;
+
+      const authorInput = document.getElementById("commentAuthor");
+      const textInput = document.getElementById("commentInput");
+
+      const comments = getComments(activeStoryId);
+      comments.unshift({
+        author: authorInput.value.trim(),
+        date: new Date().toISOString().slice(0, 10),
+        text: textInput.value.trim()
+      });
+
+      localStorage.setItem("game_log_comments_" + activeStoryId, JSON.stringify(comments));
+      authorInput.value = "";
+      textInput.value = "";
+      renderComments(activeStoryId);
+    };
+
+    // =========================================================
+    // INIT
+    // =========================================================
+    renderProfile();
+    renderCategories();
+    renderLogList();
+  </script>
+</body>
+</html>
